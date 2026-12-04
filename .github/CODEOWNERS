@@ -1,0 +1,12 @@
+# PantryPilot workspace ownership.
+#
+# The workspace root is the authoritative GitHub repository. Keep a real
+# GitHub handle on every scoped path so branch protection can require human
+# review for process, product, and deployment changes.
+
+* @nollidsmith
+/AGENTS.md @nollidsmith
+/agentic-playbook/ @nollidsmith
+/recipe_app/ @nollidsmith
+/.github/ @nollidsmith
+/.githooks/ @nollidsmith

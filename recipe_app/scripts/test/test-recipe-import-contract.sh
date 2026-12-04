@@ -3,7 +3,7 @@
 
 set -eu
 
-root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
 function_file="$root/supabase/functions/recipe-import/index.ts"
 worker_file="$root/supabase/functions/recipe-import-worker/index.ts"
 base_migration="$root/supabase/migrations/20261120000000_recipe_imports.sql"

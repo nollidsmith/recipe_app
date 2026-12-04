@@ -33,6 +33,42 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: CI_PROJECT_PREFIX=recipe_app CI_PLACEHOLDER_ALLOW=recipe_app/.placeholder-allow sh recipe_app/scripts/ci-pr-checks.sh "$TARGET_SHA" "$HEAD_SHA"
 
+      - name: Validate pull-request body
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: sh recipe_app/scripts/test/test-pr-body-contract.sh
+
+  shell-scripts:
+    name: shell scripts lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SHELLCHECK_VERSION: v0.10.0
+      SHELLCHECK_SHA256: 6c881ab0698e4e6ea235245f22832860544f17ba386442fe7e9d629f8cbedf87
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Run ShellCheck
+        run: |
+          set -eu
+          url="https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          tarball="$RUNNER_TEMP/shellcheck.tar.xz"
+          if curl -sSfL -o "$tarball" "$url"; then
+            echo "${SHELLCHECK_SHA256}  $tarball" | sha256sum -c -
+            tar -xJf "$tarball" -C "$RUNNER_TEMP"
+            sc="$RUNNER_TEMP/shellcheck-${SHELLCHECK_VERSION}/shellcheck"
+          else
+            echo "::warning::Could not fetch pinned ShellCheck; using the runner's preinstalled version."
+            sc=shellcheck
+          fi
+          "$sc" --version
+          "$sc" .githooks/pre-commit .githooks/commit-msg .githooks/pre-push \
+                recipe_app/scripts/*.sh recipe_app/scripts/test/*.sh
+
       - name: Run procedure gates for pushes
         if: github.event_name == 'push'
         env:
@@ -89,6 +125,9 @@ jobs:
 
       - name: Verify recipe import security contracts
         run: sh scripts/test/test-recipe-import-contract.sh
+
+      - name: Test pull-request body contract
+        run: sh scripts/test/test-pr-body-contract-fixture.sh
 
       - name: Run fresh migration verification when configured
         if: github.event_name == 'push'
@@ -315,7 +354,7 @@ jobs:
         run: |
           backup_path="${HOSTINGER_DEPLOY_PATH%/}.deploy-backups/pantrypilot-${GITHUB_SHA}.tgz"
           ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -i "$HOME/.ssh/id_ed25519" -p "$HOSTINGER_SSH_PORT" "$HOSTINGER_SSH_USER@$HOSTINGER_SSH_HOST" \
-            "cd '$HOSTINGER_DEPLOY_PATH' && find . -mindepth 1 -maxdepth 1 -exec rm -rf -- {} + && tar -xzf '$backup_path'"
+            "cd '$HOSTINGER_DEPLOY_PATH' && find . -mindepth 1 -maxdepth 1 ! -name '.deploy-backups' -exec rm -rf -- {} + && tar -xzf '$backup_path'"
           sh scripts/verify-production-site.sh https://recipe.dillonlsmith.com
           SMOKE_BASE_URL=https://recipe.dillonlsmith.com npm run test:browser
           {
