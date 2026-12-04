@@ -158,6 +158,15 @@ key = sys.argv[1]
 raise SystemExit(0 if checks.get(key) is True else 1)
 ' "$1"
 }
+db_check_summary=$(printf '%s' "$db_check" | python3 -c '
+import json
+import sys
+
+checks = json.load(sys.stdin)
+print(", ".join(f"{key}={value}" for key, value in checks.items()))
+' 2>"$tmp/json-error") \
+  || fail "database preflight returned invalid JSON: $(tr '\n' ' ' < "$tmp/json-error" | sed -E 's/[[:space:]]+/ /g' | cut -c1-240)"
+printf 'Database preflight checks: %s\n' "$db_check_summary"
 json_check recipe_imports \
   || fail "recipe_imports table is missing"
 json_check migration_set \
