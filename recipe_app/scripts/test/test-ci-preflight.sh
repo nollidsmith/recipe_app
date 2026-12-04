@@ -3,7 +3,7 @@
 
 set -eu
 
-root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
+root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
 preflight="$root/scripts/supabase-preflight.sh"
 workflow="$root/../.github/workflows/recipe-app-checks.yml"
 

@@ -1,12 +1,14 @@
 <!--
-pull request template for repos using the agentic_starter conventions.
-Read AGENTS.md before opening this pull request. All sections below are required for non-trivial pull requests.
-For trivial pull requests (typo / lockfile bump / etc., per AGENTS.md § 5), keep "Summary" + "Why this is trivial" and delete the rest.
+Pull request template for PantryPilot, using the shared agentic-playbook
+conventions. Read AGENTS.md before opening this pull request. All sections
+below are required for non-trivial pull requests.
+For trivial pull requests (typo / lockfile bump / etc., per AGENTS.md § 5),
+keep "Summary" + "Why this is trivial" and delete the rest.
 -->
 
 ## Task
 
-- **Task ID:** [T-NNN](../../tree/main/tasks/T-NNN.md)
+- **Task ID:** [T-NNN](../../tree/main/recipe_app/tasks/T-NNN.md)
 - **Type:** feat | fix | chore | refactor | docs
 - **Lightweight review?** yes / no (see `AGENTS.md` § 5; if yes, justify below)
 
@@ -43,14 +45,14 @@ For trivial pull requests (typo / lockfile bump / etc., per AGENTS.md § 5), kee
 - **Plan approved by:** <copy the task's activity-log approval line> (`AGENTS.md` § 7 step 4b) — or "n/a (lightweight, § 5)"
 - **Tested locally?** yes / no — describe how
 - **Continuous Integration green?** yes / no
-- **Migrations included?** yes / no — if yes, link to rollback plan in `/docs/runbooks/`
+- **Migrations included?** yes / no — if yes, link to rollback plan in `/recipe_app/docs/runbooks/`
 
 ## Regression safety / contracts (required — see `AGENTS.md` § 7)
 
 > Proves this change didn't silently break a documented contract. "None" is a valid answer and must be stated, not omitted.
 
-- **Contracts touched** (routes / schema fields / events / public signatures / integrations / env vars / flags from `/docs/contracts.md`): none / list them
-- [ ] If any contract was touched, it is reflected in `/docs/contracts.md` (and `api.md` / `data-model.md`) **in this pull request** — and that doc change carries the `/docs/*` unanimous-consensus assertion
+- **Contracts touched** (routes / schema fields / events / public signatures / integrations / env vars / flags from `/recipe_app/docs/contracts.md`): none / list them
+- [ ] If any contract was touched, it is reflected in `/recipe_app/docs/contracts.md` (and `api.md` / `data-model.md`) **in this pull request** — and that doc change carries the `/docs/*` unanimous-consensus assertion
 - **Cross-repo consumers** (workspace model — from `integration-map.md`): none / list `repo:surface` — and link the coordinated follow-up pull request(s)
 - [ ] If a sibling repo consumes the touched contract, the change is backward-compatible **or** a producer-before-consumer follow-up is opened and `integration-map.md` is updated
 - **Compatibility:** backward-compatible / migration at `<path>` / deprecation window per `api.md`
@@ -58,7 +60,7 @@ For trivial pull requests (typo / lockfile bump / etc., per AGENTS.md § 5), kee
 
 ## Review artifact
 
-Link to `/docs/reviews/<branch>/final.md` once Round 3 is complete.
+Link to `/recipe_app/docs/reviews/<branch>/final.md` once Round 3 is complete.
 
 ## Risk
 
@@ -68,7 +70,7 @@ Link to `/docs/reviews/<branch>/final.md` once Round 3 is complete.
 
 ## Redlines
 
-Confirm none of the redlines in `.claude/agents/*.md` are crossed by this pull request.
+Confirm none of the redlines in `agentic-playbook/.claude/agents/*.md` are crossed by this pull request.
 If any redline is intentionally accepted (with leadership / Directly Responsible Individual approval), link the Architectural Decision Record.
 
 - [ ] No redlines crossed, or accepted with Architectural Decision Record: <link>

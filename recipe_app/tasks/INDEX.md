@@ -6,7 +6,7 @@
 - 0.2 Choose technology stack — completed
 - 0.3 Choose authentication and database providers — completed
 - 0.4 Choose deployment provider — completed
-- 0.5 Bootstrap project documentation — in review
+- 0.5 Bootstrap project documentation — completed (T-001)
 - 0.6 Create project task ledger — completed
 - 0.7 Add environment template — completed
 - 0.8 Create local application scaffold — completed
