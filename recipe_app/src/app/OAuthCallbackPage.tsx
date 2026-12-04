@@ -9,6 +9,7 @@ export default function OAuthCallbackPage() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [callbackReady, setCallbackReady] = useState(false);
+  const [sessionCreated, setSessionCreated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -21,8 +22,13 @@ export default function OAuthCallbackPage() {
           .join(" ");
         if (active) setError(details || "Your social sign-in could not be completed. Try again.");
       } else if (callback.code) {
-        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(callback.code);
-        if (active && exchangeError) setError(exchangeError.message || "Your social sign-in could not be completed. Try again.");
+        try {
+          const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(callback.code);
+          if (active && exchangeError) setError(exchangeError.message || "Your social sign-in could not be completed. Try again.");
+          if (active && data.session) setSessionCreated(true);
+        } catch (caught) {
+          if (active) setError(caught instanceof Error ? caught.message : "Your social sign-in could not be completed. Try again.");
+        }
       } else if (!callback.isCallback && active) {
         setError("This sign-in link is incomplete. Start again from the login page.");
       }
@@ -38,18 +44,18 @@ export default function OAuthCallbackPage() {
   }, []);
 
   useEffect(() => {
-    if (callbackReady && !error && !loading && session) {
+    if (callbackReady && !error && !loading && (session || sessionCreated)) {
       navigate(consumeOAuthReturnTo(), { replace: true });
     }
-  }, [callbackReady, error, loading, navigate, session]);
+  }, [callbackReady, error, loading, navigate, session, sessionCreated]);
 
   useEffect(() => {
-    if (!callbackReady || error || loading || session) return;
+    if (!callbackReady || error || loading || session || sessionCreated) return;
     const timeout = window.setTimeout(() => {
       setError("We couldn't complete social sign-in because no session was created. Try signing in again.");
     }, 5000);
     return () => window.clearTimeout(timeout);
-  }, [callbackReady, error, loading, session]);
+  }, [callbackReady, error, loading, session, sessionCreated]);
 
   const retry = () => {
     navigate("/login", { replace: true });
