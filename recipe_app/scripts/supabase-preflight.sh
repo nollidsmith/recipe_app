@@ -148,22 +148,22 @@ db_check=$(PGPASSFILE="$pgpass" psql \
   sslmode=require --tuples-only --no-align --command \
   "select json_build_object('recipe_imports', to_regclass('public.recipe_imports') is not null, 'migration_set', case when to_regclass('supabase_migrations.schema_migrations') is null then false else (select count(*) = 7 from supabase_migrations.schema_migrations where version in ('20261120000000','20261120000100','20261120000200','20261120000300','20261120000400','20261120000500','20261120000600')) end, 'provider_schema', (select count(*) = 6 from information_schema.columns where table_schema = 'public' and table_name = 'recipe_imports' and column_name in ('draft_json','confidence_json','warnings_json','error_code','attempt_count','provider_request_id')), 'import_policies', (select count(*) >= 2 from pg_policies where schemaname = 'public' and tablename = 'recipe_imports'), 'storage_policies', (select count(*) >= 3 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like '%recipe import%'), 'pgmq', to_regclass('pgmq.q_recipe_imports') is not null, 'pg_cron', to_regclass('cron.job') is not null, 'worker_schedule', case when to_regclass('cron.job') is null then false else exists (select 1 from cron.job where jobname = 'recipe-import-worker') end, 'cleanup_schedule', case when to_regclass('cron.job') is null then false else exists (select 1 from cron.job where jobname = 'recipe-import-source-cleanup') end, 'vault', to_regclass('vault.decrypted_secrets') is not null) as checks;" 2>"$tmp/psql-error") \
   || fail "database-level preflight query failed: $(tr '\n' ' ' < "$tmp/psql-error" | sed -E 's/[[:space:]]+/ /g' | cut -c1-240)"
-printf '%s' "$db_check" | grep -Fq '"recipe_imports":true' \
+printf '%s' "$db_check" | grep -Eq '"recipe_imports"[[:space:]]*:[[:space:]]*true' \
   || fail "recipe_imports table is missing"
-printf '%s' "$db_check" | grep -Fq '"migration_set":true' \
+printf '%s' "$db_check" | grep -Eq '"migration_set"[[:space:]]*:[[:space:]]*true' \
   || fail "recipe-import migration set is incomplete"
-printf '%s' "$db_check" | grep -Fq '"provider_schema":true' \
+printf '%s' "$db_check" | grep -Eq '"provider_schema"[[:space:]]*:[[:space:]]*true' \
   || fail "recipe-import provider schema is incomplete"
-printf '%s' "$db_check" | grep -Fq '"import_policies":true' \
+printf '%s' "$db_check" | grep -Eq '"import_policies"[[:space:]]*:[[:space:]]*true' \
   || fail "recipe-import RLS policies are incomplete"
-printf '%s' "$db_check" | grep -Fq '"storage_policies":true' \
+printf '%s' "$db_check" | grep -Eq '"storage_policies"[[:space:]]*:[[:space:]]*true' \
   || fail "recipe-import Storage policies are incomplete"
-printf '%s' "$db_check" | grep -Fq '"pgmq":true' \
+printf '%s' "$db_check" | grep -Eq '"pgmq"[[:space:]]*:[[:space:]]*true' \
   || fail "pgmq queue is missing"
 if [ "$SUPABASE_PREFLIGHT_QUEUE_ENABLED" = "true" ]; then
-  printf '%s' "$db_check" | grep -Fq '"worker_schedule":true' \
+  printf '%s' "$db_check" | grep -Eq '"worker_schedule"[[:space:]]*:[[:space:]]*true' \
     || fail "queue mode is enabled but the worker schedule is missing"
-  printf '%s' "$db_check" | grep -Fq '"cleanup_schedule":true' \
+  printf '%s' "$db_check" | grep -Eq '"cleanup_schedule"[[:space:]]*:[[:space:]]*true' \
     || fail "queue mode is enabled but the cleanup schedule is missing"
 fi
 
