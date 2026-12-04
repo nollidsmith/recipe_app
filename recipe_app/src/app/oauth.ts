@@ -23,6 +23,8 @@ export function getOAuthCallbackParams() {
   return {
     code: get("code"),
     type: get("type"),
+    accessToken: get("access_token"),
+    refreshToken: get("refresh_token"),
     error: get("error"),
     errorDescription: get("error_description"),
     errorCode: get("error_code"),
