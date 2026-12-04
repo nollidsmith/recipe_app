@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthProvider";
 import { clearOAuthCallbackParams, consumeOAuthReturnTo, getOAuthCallbackParams } from "./oauth";
+import { supabase } from "../lib/supabase";
 
 export default function OAuthCallbackPage() {
   const { loading, session } = useAuth();
@@ -10,21 +11,30 @@ export default function OAuthCallbackPage() {
   const [callbackReady, setCallbackReady] = useState(false);
 
   useEffect(() => {
-    const callback = getOAuthCallbackParams();
-    clearOAuthCallbackParams();
-    setCallbackReady(true);
+    let active = true;
+    const completeOAuth = async () => {
+      const callback = getOAuthCallbackParams();
 
-    if (callback.error || callback.errorDescription || callback.errorCode) {
-      const details = [callback.error, callback.errorDescription, callback.errorCode && `Code: ${callback.errorCode}`]
-        .filter(Boolean)
-        .join(" ");
-      setError(details || "Your social sign-in could not be completed. Try again.");
-      return;
-    }
+      if (callback.error || callback.errorDescription || callback.errorCode) {
+        const details = [callback.error, callback.errorDescription, callback.errorCode && `Code: ${callback.errorCode}`]
+          .filter(Boolean)
+          .join(" ");
+        if (active) setError(details || "Your social sign-in could not be completed. Try again.");
+      } else if (callback.code) {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(callback.code);
+        if (active && exchangeError) setError(exchangeError.message || "Your social sign-in could not be completed. Try again.");
+      } else if (!callback.isCallback && active) {
+        setError("This sign-in link is incomplete. Start again from the login page.");
+      }
 
-    if (!callback.isCallback) {
-      setError("This sign-in link is incomplete. Start again from the login page.");
-    }
+      clearOAuthCallbackParams();
+      if (active) setCallbackReady(true);
+    };
+
+    void completeOAuth();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
