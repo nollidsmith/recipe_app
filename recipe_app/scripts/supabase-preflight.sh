@@ -123,6 +123,7 @@ command -v psql >/dev/null 2>&1 \
 command -v python3 >/dev/null 2>&1 \
   || fail "Python 3 is required for database-level preflight verification"
 stage "PostgreSQL connection and schema checks"
+stage "PostgreSQL credential preparation"
 pgpass="$tmp/pgpass"
 pgparams="$tmp/pgparams"
 old_umask=$(umask)
@@ -152,6 +153,7 @@ IFS= read -r db_host < "$pgparams"
 db_port=$(sed -n '2p' "$pgparams")
 db_name=$(sed -n '3p' "$pgparams")
 db_user=$(sed -n '4p' "$pgparams")
+stage "PostgreSQL verification query"
 db_check=$(PGPASSFILE="$pgpass" psql \
   "host=$db_host" "port=$db_port" "dbname=$db_name" "user=$db_user" \
   sslmode=require --tuples-only --no-align --command \
