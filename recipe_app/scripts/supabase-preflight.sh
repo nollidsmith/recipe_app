@@ -143,8 +143,8 @@ port = parsed.port or 5432
 database = parsed.path.lstrip("/") or "postgres"
 user = unquote(parsed.username)
 password = unquote(parsed.password).replace("\\", "\\\\").replace(":", "\\:")
-Path(sys.argv[1]).write_text(f"{host}:{port}:{database}:{user}:{password}\\n")
-Path(sys.argv[2]).write_text(f"{host}\\n{port}\\n{database}\\n{user}\\n")
+Path(sys.argv[1]).write_text(f"{host}:{port}:{database}:{user}:{password}\n")
+Path(sys.argv[2]).write_text(f"{host}\n{port}\n{database}\n{user}\n")
 ' "$pgpass" "$pgparams" \
   || fail "invalid PostgreSQL connection URL"
 chmod 600 "$pgpass"
