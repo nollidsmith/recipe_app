@@ -31,6 +31,10 @@ fail() {
   exit 1
 }
 
+stage() {
+  printf 'Supabase preflight stage: %s\n' "$1"
+}
+
 : "${SUPABASE_PREFLIGHT_URL:?SUPABASE_PREFLIGHT_URL is required when preflight is configured}" \
   || fail "SUPABASE_PREFLIGHT_URL is required when preflight is configured"
 : "${SUPABASE_PREFLIGHT_ANON_KEY:?SUPABASE_PREFLIGHT_ANON_KEY is required when preflight is configured}" \
@@ -68,6 +72,7 @@ trap cleanup EXIT INT TERM
 recipe_url="$SUPABASE_PREFLIGHT_URL/functions/v1/recipe-import"
 worker_url="$SUPABASE_PREFLIGHT_URL/functions/v1/recipe-import-worker"
 
+stage "recipe-import CORS"
 options_status=$(curl --silent --show-error --dump-header "$tmp/options-headers" --output /dev/null --write-out '%{http_code}' \
   -X OPTIONS "$recipe_url" \
   -H "Origin: $SUPABASE_PREFLIGHT_ORIGIN" \
@@ -80,6 +85,7 @@ grep -F -qi "access-control-allow-origin: $SUPABASE_PREFLIGHT_ORIGIN" "$tmp/opti
 grep -F -qi 'access-control-allow-methods: POST, OPTIONS' "$tmp/options-headers" \
   || fail "recipe-import CORS response did not advertise POST and OPTIONS"
 
+stage "unauthenticated Edge Function probes"
 recipe_status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
   -X POST "$recipe_url" \
   -H "apikey: $SUPABASE_PREFLIGHT_ANON_KEY" \
@@ -96,6 +102,7 @@ worker_status=$(curl --silent --show-error --output /dev/null --write-out '%{htt
   || fail "recipe-import-worker authentication probe failed"
 [ "$worker_status" = "401" ] || fail "recipe-import-worker returned HTTP $worker_status for an unauthenticated request, expected 401"
 
+stage "private recipe-imports Storage bucket"
 bucket_response=$(curl --silent --show-error --fail \
   "$SUPABASE_PREFLIGHT_URL/storage/v1/bucket/recipe-imports" \
   -H "apikey: $SUPABASE_PREFLIGHT_SERVICE_ROLE_KEY" \
@@ -104,6 +111,7 @@ bucket_response=$(curl --silent --show-error --fail \
 printf '%s' "$bucket_response" | grep -Fq '"public":false' \
   || fail "recipe-imports bucket must be private"
 
+stage "recipe_imports REST table"
 curl --silent --show-error --fail --output /dev/null \
   "$SUPABASE_PREFLIGHT_URL/rest/v1/recipe_imports?select=id&limit=0" \
   -H "apikey: $SUPABASE_PREFLIGHT_SERVICE_ROLE_KEY" \
@@ -114,6 +122,7 @@ command -v psql >/dev/null 2>&1 \
   || fail "PostgreSQL client is required for database-level preflight verification"
 command -v python3 >/dev/null 2>&1 \
   || fail "Python 3 is required for database-level preflight verification"
+stage "PostgreSQL connection and schema checks"
 pgpass="$tmp/pgpass"
 pgparams="$tmp/pgparams"
 old_umask=$(umask)
@@ -193,11 +202,13 @@ provider_ready=$(curl --silent --show-error --output "$tmp/provider" --write-out
   -H 'Content-Type: application/json' \
   --data '{"preflight":true}') \
   || fail "provider configuration probe failed"
+stage "Gemini provider configuration"
 [ "$provider_ready" = "200" ] || fail "GEMINI_API_KEY is not configured in the worker environment"
 grep -Fq '"providerConfigured":true' "$tmp/provider" \
   || fail "provider configuration probe did not confirm Gemini readiness"
 
 if [ "$SUPABASE_PREFLIGHT_QUEUE_ENABLED" = "true" ]; then
+  stage "authenticated queue worker"
   [ "${SUPABASE_PREFLIGHT_QUEUE_READY:-false}" = "true" ] \
     || fail "queue mode cannot be enabled unless SUPABASE_PREFLIGHT_QUEUE_READY=true"
   [ -n "${SUPABASE_PREFLIGHT_WORKER_TOKEN:-}" ] \
