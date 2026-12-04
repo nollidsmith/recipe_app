@@ -149,7 +149,7 @@ Path(sys.argv[2]).write_text(f"{host}\\n{port}\\n{database}\\n{user}\\n")
   || fail "invalid PostgreSQL connection URL"
 chmod 600 "$pgpass"
 umask "$old_umask"
-IFS= read -r db_host < "$pgparams"
+db_host=$(sed -n '1p' "$pgparams")
 db_port=$(sed -n '2p' "$pgparams")
 db_name=$(sed -n '3p' "$pgparams")
 db_user=$(sed -n '4p' "$pgparams")
