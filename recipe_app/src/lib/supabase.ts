@@ -19,6 +19,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: true,
+    // OAuth callbacks are exchanged explicitly by OAuthCallbackPage so the
+    // PKCE code cannot be consumed concurrently by the auth provider.
+    detectSessionInUrl: false,
   },
 });

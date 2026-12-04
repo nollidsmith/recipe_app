@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { toUserFacingError } from "../lib/errors";
+import { clearOAuthCallbackParams, getOAuthCallbackParams } from "./oauth";
 
 type AuthContextValue = {
   session: Session | null;
@@ -42,12 +43,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    supabase.auth.getSession().then(({ data }) => {
+    const initializeSession = async () => {
+      const callback = getOAuthCallbackParams();
+      if (callback.type === "recovery") {
+        if (callback.code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(callback.code);
+          if (error) console.warn("Recovery session exchange failed", error);
+        } else if (callback.accessToken && callback.refreshToken) {
+          const { error } = await supabase.auth.setSession({
+            access_token: callback.accessToken,
+            refresh_token: callback.refreshToken,
+          });
+          if (error) console.warn("Recovery session setup failed", error);
+        }
+        clearOAuthCallbackParams();
+      }
+
+      const { data } = await supabase.auth.getSession();
       if (!active) return;
       setSession(data.session);
       void loadProfile(data.session);
       setLoading(false);
-    }).catch((error) => {
+    };
+
+    initializeSession().catch((error) => {
       if (!active) return;
       console.warn("Session lookup failed", error);
       setSession(null);
