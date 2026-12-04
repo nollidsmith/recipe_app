@@ -23,7 +23,7 @@ describe("OAuthCallbackPage", () => {
     window.sessionStorage.clear();
     window.history.replaceState({}, "", "/?error=access_denied&error_description=User%20cancelled&error_code=provider_error");
     mockUseAuth.mockReturnValue({ loading: false, session: null });
-    mockExchangeCodeForSession.mockResolvedValue({ error: null });
+    mockExchangeCodeForSession.mockResolvedValue({ data: { session: null }, error: null });
   });
 
   it("surfaces provider error, description, and code and clears the URL", async () => {
@@ -44,6 +44,15 @@ describe("OAuthCallbackPage", () => {
     expect(mockExchangeCodeForSession).toHaveBeenCalledWith("oauth-code");
     expect(window.location.search).toBe("");
     expect(window.sessionStorage.getItem("pantrypilot.oauth.returnTo")).toBeNull();
+  });
+
+  it("navigates from the session returned by the code exchange", async () => {
+    window.history.replaceState({}, "", "/?code=oauth-code");
+    mockExchangeCodeForSession.mockResolvedValue({ data: { session: { user: { id: "user-1" } } }, error: null });
+
+    render(<MemoryRouter><OAuthCallbackPage /></MemoryRouter>);
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true }));
   });
 
   it("fails safely when the callback code produces no session", async () => {
