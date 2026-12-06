@@ -1,15 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthProvider";
-import { clearOAuthCallbackParams, consumeOAuthReturnTo, getOAuthCallbackParams } from "./oauth";
-import { supabase } from "../lib/supabase";
+import { clearOAuthCallbackParams, consumeOAuthReturnTo, getOAuthCallbackParams, hasOAuthReturnTo } from "./oauth";
 
 export default function OAuthCallbackPage() {
   const { loading, session } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [callbackReady, setCallbackReady] = useState(false);
-  const [sessionCreated, setSessionCreated] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -20,20 +18,13 @@ export default function OAuthCallbackPage() {
         const details = [callback.error, callback.errorDescription, callback.errorCode && `Code: ${callback.errorCode}`]
           .filter(Boolean)
           .join(" ");
+        clearOAuthCallbackParams();
         if (active) setError(details || "Your social sign-in could not be completed. Try again.");
-      } else if (callback.code) {
-        try {
-          const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(callback.code);
-          if (active && exchangeError) setError(exchangeError.message || "Your social sign-in could not be completed. Try again.");
-          if (active && data.session) setSessionCreated(true);
-        } catch (caught) {
-          if (active) setError(caught instanceof Error ? caught.message : "Your social sign-in could not be completed. Try again.");
-        }
-      } else if (!callback.isCallback && active) {
+      } else if (!callback.isCallback && !hasOAuthReturnTo() && active) {
+        clearOAuthCallbackParams();
         setError("This sign-in link is incomplete. Start again from the login page.");
       }
 
-      clearOAuthCallbackParams();
       if (active) setCallbackReady(true);
     };
 
@@ -44,18 +35,20 @@ export default function OAuthCallbackPage() {
   }, []);
 
   useEffect(() => {
-    if (callbackReady && !error && !loading && (session || sessionCreated)) {
+    if (callbackReady && !error && !loading && session) {
+      clearOAuthCallbackParams();
       navigate(consumeOAuthReturnTo(), { replace: true });
     }
-  }, [callbackReady, error, loading, navigate, session, sessionCreated]);
+  }, [callbackReady, error, loading, navigate, session]);
 
   useEffect(() => {
-    if (!callbackReady || error || loading || session || sessionCreated) return;
+    if (!callbackReady || error || loading || session) return;
     const timeout = window.setTimeout(() => {
+      clearOAuthCallbackParams();
       setError("We couldn't complete social sign-in because no session was created. Try signing in again.");
     }, 5000);
     return () => window.clearTimeout(timeout);
-  }, [callbackReady, error, loading, session, sessionCreated]);
+  }, [callbackReady, error, loading, session]);
 
   const retry = () => {
     navigate("/login", { replace: true });

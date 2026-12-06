@@ -17,10 +17,11 @@ if (!supabaseUrl || !supabaseAnonKey) {
  */
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
+    flowType: "pkce",
     persistSession: true,
     autoRefreshToken: true,
-    // OAuth callbacks are exchanged explicitly by OAuthCallbackPage so the
-    // PKCE code cannot be consumed concurrently by the auth provider.
-    detectSessionInUrl: false,
+    // Let Supabase consume the OAuth callback and publish the session through
+    // onAuthStateChange/getSession. The callback page only renders progress.
+    detectSessionInUrl: true,
   },
 });

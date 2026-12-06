@@ -45,22 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const initializeSession = async () => {
       const callback = getOAuthCallbackParams();
-      if (callback.type === "recovery") {
-        if (callback.code) {
-          const { error } = await supabase.auth.exchangeCodeForSession(callback.code);
-          if (error) console.warn("Recovery session exchange failed", error);
-        } else if (callback.accessToken && callback.refreshToken) {
-          const { error } = await supabase.auth.setSession({
-            access_token: callback.accessToken,
-            refresh_token: callback.refreshToken,
-          });
-          if (error) console.warn("Recovery session setup failed", error);
-        }
-        clearOAuthCallbackParams();
-      }
+      const isRecoveryCallback = callback.type === "recovery";
 
       const { data } = await supabase.auth.getSession();
       if (!active) return;
+      if (isRecoveryCallback) clearOAuthCallbackParams();
       setSession(data.session);
       void loadProfile(data.session);
       setLoading(false);
