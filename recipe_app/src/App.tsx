@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from "./app/AuthProvider";
 import LoginPage from "./app/LoginPage";
 import ProtectedRoute from "./app/ProtectedRoute";
 import OAuthCallbackPage from "./app/OAuthCallbackPage";
-import { hasOAuthReturnTo, isOAuthCallbackUrl } from "./app/oauth";
+import { isOAuthCallbackUrl } from "./app/oauth";
 
 const HubPage = lazy(() => import("./app/HubPage"));
 const ResetPasswordPage = lazy(() => import("./app/ResetPasswordPage"));
@@ -19,7 +19,7 @@ function LoadingScreen() {
 function AppRoutes() {
   const { loading } = useAuth();
   if (loading) return <LoadingScreen />;
-  if (isOAuthCallbackUrl() || (window.location.pathname === "/" && hasOAuthReturnTo())) return <OAuthCallbackPage />;
+  if (isOAuthCallbackUrl()) return <OAuthCallbackPage />;
   return (
     <Suspense fallback={<LoadingScreen />}><Routes>
       <Route path="/login" element={<LoginPage />} />
