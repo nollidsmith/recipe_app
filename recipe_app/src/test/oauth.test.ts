@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearOAuthCallbackParams, consumeOAuthReturnTo, getOAuthCallbackParams, isOAuthCallbackUrl, rememberOAuthReturnTo, safeInternalPath } from "../app/oauth";
+import { clearOAuthCallbackParams, consumeOAuthReturnTo, getOAuthCallbackParams, hasOAuthReturnTo, isOAuthCallbackUrl, rememberOAuthReturnTo, safeInternalPath } from "../app/oauth";
 
 describe("OAuth callback helpers", () => {
   beforeEach(() => {
@@ -15,7 +15,9 @@ describe("OAuth callback helpers", () => {
 
   it("remembers and consumes an internal return path once", () => {
     rememberOAuthReturnTo("/pantry?low=true");
+    expect(hasOAuthReturnTo()).toBe(true);
     expect(consumeOAuthReturnTo()).toBe("/pantry?low=true");
+    expect(hasOAuthReturnTo()).toBe(false);
     expect(consumeOAuthReturnTo()).toBe("/");
   });
 

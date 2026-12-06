@@ -2,14 +2,12 @@ import { MemoryRouter } from "react-router-dom";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockExchangeCodeForSession, mockNavigate, mockUseAuth } = vi.hoisted(() => ({
-  mockExchangeCodeForSession: vi.fn(),
+const { mockNavigate, mockUseAuth } = vi.hoisted(() => ({
   mockNavigate: vi.fn(),
   mockUseAuth: vi.fn(),
 }));
 
 vi.mock("../app/AuthProvider", () => ({ useAuth: mockUseAuth }));
-vi.mock("../lib/supabase", () => ({ supabase: { auth: { exchangeCodeForSession: mockExchangeCodeForSession } } }));
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
   return { ...actual, useNavigate: () => mockNavigate };
@@ -23,7 +21,6 @@ describe("OAuthCallbackPage", () => {
     window.sessionStorage.clear();
     window.history.replaceState({}, "", "/?error=access_denied&error_description=User%20cancelled&error_code=provider_error");
     mockUseAuth.mockReturnValue({ loading: false, session: null });
-    mockExchangeCodeForSession.mockResolvedValue({ data: { session: null }, error: null });
   });
 
   it("surfaces provider error, description, and code and clears the URL", async () => {
@@ -41,14 +38,13 @@ describe("OAuthCallbackPage", () => {
     render(<MemoryRouter><OAuthCallbackPage /></MemoryRouter>);
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/pantry?low=true", { replace: true }));
-    expect(mockExchangeCodeForSession).toHaveBeenCalledWith("oauth-code");
     expect(window.location.search).toBe("");
     expect(window.sessionStorage.getItem("pantrypilot.oauth.returnTo")).toBeNull();
   });
 
-  it("navigates from the session returned by the code exchange", async () => {
+  it("navigates when Supabase publishes the authenticated session", async () => {
     window.history.replaceState({}, "", "/?code=oauth-code");
-    mockExchangeCodeForSession.mockResolvedValue({ data: { session: { user: { id: "user-1" } } }, error: null });
+    mockUseAuth.mockReturnValue({ loading: false, session: { user: { id: "user-1" } } });
 
     render(<MemoryRouter><OAuthCallbackPage /></MemoryRouter>);
 
