@@ -3,6 +3,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./AuthProvider";
 import { rememberOAuthReturnTo } from "./oauth";
+import BrandLogo from "../components/BrandLogo";
 
 type FormMode = "sign-in" | "sign-up" | "reset";
 
@@ -89,7 +90,7 @@ export default function LoginPage() {
   return (
     <main className="auth-shell">
       <section className="auth-panel auth-brand-panel" aria-label="PantryPilot introduction">
-        <p className="eyebrow">PantryPilot</p>
+        <BrandLogo className="auth-brand-logo" />
         <h1>Cook what you have. Remember what you love.</h1>
         <p className="auth-tagline">Your recipes, pantry, and next meal in one calm command center.</p>
         <div className="orbit orbit-one" />

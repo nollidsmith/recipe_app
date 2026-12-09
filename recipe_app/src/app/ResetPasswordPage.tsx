@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./AuthProvider";
+import BrandLogo from "../components/BrandLogo";
 
 export default function ResetPasswordPage() {
   const { session, loading } = useAuth();
@@ -14,7 +15,7 @@ export default function ResetPasswordPage() {
   if (loading) {
     return (
       <main className="loading-shell">
-        <div className="loading-mark" aria-hidden="true">PP</div>
+        <BrandLogo className="loading-logo" />
         <p role="status" aria-live="polite">Preparing your password reset…</p>
       </main>
     );
@@ -47,7 +48,7 @@ export default function ResetPasswordPage() {
     <main className="auth-shell auth-shell-single">
       <section className="auth-panel auth-form-panel" aria-labelledby="reset-title">
         <div className="auth-heading">
-          <p className="eyebrow">PantryPilot</p>
+          <BrandLogo className="auth-form-logo" />
           <h1 id="reset-title">Choose a new password</h1>
           <p className="muted">Make it unique and at least eight characters long.</p>
         </div>

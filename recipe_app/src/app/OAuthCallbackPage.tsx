@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthProvider";
 import { clearOAuthCallbackParams, consumeOAuthReturnTo, getOAuthCallbackParams } from "./oauth";
+import BrandLogo from "../components/BrandLogo";
 
 export default function OAuthCallbackPage() {
   const { loading, session } = useAuth();
@@ -49,7 +50,7 @@ export default function OAuthCallbackPage() {
     return (
       <main className="loading-shell" aria-labelledby="oauth-error-title">
         <section className="callback-card">
-          <div className="loading-mark" aria-hidden="true">PP</div>
+          <BrandLogo className="loading-logo" />
           <h1 id="oauth-error-title">Sign-in was not completed</h1>
           <p className="notice error" role="alert">{error}</p>
           <button className="button button-primary" type="button" onClick={retry}>
@@ -62,7 +63,7 @@ export default function OAuthCallbackPage() {
 
   return (
     <main className="loading-shell" aria-labelledby="oauth-loading-title">
-      <div className="loading-mark" aria-hidden="true">PP</div>
+      <BrandLogo className="loading-logo" />
       <p id="oauth-loading-title" role="status" aria-live="polite">Completing sign-in…</p>
     </main>
   );
