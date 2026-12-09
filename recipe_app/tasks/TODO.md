@@ -14,9 +14,6 @@ This is the shared intake list for requested work that has not shipped yet.
 
 ## Critical
 
-- [ ] Add Google AI scan quotas and cost controls: per-user limits, request and
-  file-size limits, rate limiting, fail-closed behavior, usage logging, abuse
-  protections, and budget alerts.
 - [ ] Add a paid scan plan/paywall when the free 3,000-scan monthly allowance
   is no longer sufficient.
 - [ ] Audit and remove Apple OAuth from the live app and production
