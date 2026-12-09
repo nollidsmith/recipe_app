@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
   await page.route("**/auth/v1/session*", async (route) => {
     await route.fulfill({
       status: 200,

@@ -48,3 +48,7 @@ Use this file for concise handoff context between sessions.
   publishable key, contains the Production Supabase URL, and contains no
   `sb_secret` value. The formerly exposed Supabase secret still needs a
   separate usage audit and revocation decision.
+- PR #40's Development browser gate exposed a test-isolation issue: the
+  unauthenticated smoke did not clear persisted browser storage, so a stale
+  session could redirect `/login` to `/`. Added clean local/session storage
+  initialization before each smoke test; local browser smoke now passes.
