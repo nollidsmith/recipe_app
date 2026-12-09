@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+// Keep auth bootstrap checks in one worker so Development Supabase session
+// initialization cannot overlap across browser contexts.
+test.describe.configure({ mode: "serial" });
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.clear();
