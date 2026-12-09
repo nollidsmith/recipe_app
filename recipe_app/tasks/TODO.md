@@ -14,9 +14,6 @@ This is the shared intake list for requested work that has not shipped yet.
 
 ## Critical
 
-- [ ] Fix production Google login (T-003): investigate why Safari returns from
-  Google without creating a Supabase session, then verify the complete login
-  flow in a real production browser before closing this item.
 - [ ] Add Google AI scan quotas and cost controls: per-user limits, request and
   file-size limits, rate limiting, fail-closed behavior, usage logging, abuse
   protections, and budget alerts.
