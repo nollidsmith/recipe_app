@@ -25,6 +25,8 @@ test.describe("Development authenticated browser smoke", () => {
     await expect(page).toHaveURL(/\/recipes\/new$/);
     await expect(page.getByRole("heading", { name: "Add a recipe" })).toBeVisible();
 
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Recipes" })).toBeVisible();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
