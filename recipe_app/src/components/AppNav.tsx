@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../app/AuthProvider";
+import BrandLogo from "./BrandLogo";
 
 const navItems = [
   { to: "/", label: "Recipes", icon: "✦" },
@@ -53,7 +54,7 @@ export default function AppNav({ onSignOut }: AppNavProps) {
 
   return <>
     <nav className="desktop-nav" aria-label="Main navigation">
-      <span className="desktop-nav-brand">PantryPilot</span>
+      <BrandLogo className="desktop-nav-brand" compact />
       {links}
       <span className="desktop-nav-spacer" aria-hidden="true" />
       <button className="desktop-nav-signout" type="button" onClick={() => void signOutUser()} disabled={signingOut} aria-busy={signingOut}>

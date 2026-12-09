@@ -55,3 +55,9 @@ Use this file for concise handoff context between sessions.
 - Configured the GitHub Development environment with the Development Supabase
   URL, browser-safe publishable key, and disposable test-account credentials;
   no credential values are stored in this note.
+- Selected the revised red/blue stacked PantryPilot logo concept and integrated
+  it as a shared brand component across navigation, authentication, reset,
+  OAuth callback, loading, coming-soon, favicon, and Apple touch-icon surfaces.
+  The selected PNG is stored at `public/brand/pantrypilot-logo.png`.
+- Logo integration checks pass: typecheck, 13 Vitest files / 46 tests,
+  production build, and local Safari verification on the authenticated hub.
