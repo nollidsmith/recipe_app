@@ -25,3 +25,33 @@ Use this file for concise handoff context between sessions.
   configuration remain outstanding.
 - The design guidance and TODO workflow are local changes; TODO items remain until
   their associated implementation and release work is complete.
+- Completed a local frontend review against the Apple HIG-inspired PantryPilot
+  guidance: added consistent keyboard focus treatment, improved destructive-action
+  names and busy/error semantics, enlarged recipe disclosure targets, and added
+  mobile safe-area spacing. Accessibility coverage now includes recipe action names.
+- Frontend checks pass after the review: typecheck, 13 Vitest files / 47 tests,
+  production build, and `git diff --check`. Contrast and full browser/screen-reader
+  verification remain follow-up items because no axe or device matrix is configured.
+- Development testing audit: the repository contains the fail-closed
+  `development-live` workflow job and `scripts/run-development-auth-smoke.sh`,
+  but local onboarding does not yet document the Development project/test
+  account, the push integration job still uses legacy `SUPABASE_TEST_*` names,
+  and the live script verifies API OAuth initiation rather than a real browser
+  Google sign-in. Hosted GitHub/Supabase state was not inspected or changed.
+- Added `test:browser:development` and an authenticated Development Playwright
+  smoke that signs in, opens `/recipes/new`, and signs out. The Development
+  workflow now runs this browser path with the disposable test account.
+- Production browser error fixed: the GitHub `production` environment's
+  `SUPABASE_PRODUCTION_ANON_KEY` had contained a privileged Supabase secret
+  key. Replaced it with the Production publishable key and reran the main
+  deployment. Live verification confirms the served bundle contains the
+  publishable key, contains the Production Supabase URL, and contains no
+  `sb_secret` value. The formerly exposed Supabase secret still needs a
+  separate usage audit and revocation decision.
+- PR #40's Development browser gate exposed a test-isolation issue: the
+  unauthenticated smoke did not clear persisted browser storage, so a stale
+  session could redirect `/login` to `/`. Added clean local/session storage
+  initialization before each smoke test; local browser smoke now passes.
+- Configured the GitHub Development environment with the Development Supabase
+  URL, browser-safe publishable key, and disposable test-account credentials;
+  no credential values are stored in this note.

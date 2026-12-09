@@ -14,7 +14,7 @@ export default function ResetPasswordPage() {
   if (loading) {
     return (
       <main className="loading-shell">
-        <div className="loading-mark">PP</div>
+        <div className="loading-mark" aria-hidden="true">PP</div>
         <p role="status" aria-live="polite">Preparing your password reset…</p>
       </main>
     );

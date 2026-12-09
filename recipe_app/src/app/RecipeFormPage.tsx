@@ -130,7 +130,7 @@ export default function RecipeFormPage() {
         <Link className="button button-secondary" to="/">Back to hub</Link>
       </header>
 
-      <form className="recipe-form" onSubmit={submit}>
+      <form className="recipe-form" onSubmit={submit} aria-busy={busy || importing}>
         {error && <div className="notice error" role="alert">{error}</div>}
         <fieldset disabled={importing} className="form-fieldset">
         <section className="form-section import-section" aria-labelledby="import-title">

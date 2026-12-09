@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 
+// Keep auth bootstrap checks in one worker so Development Supabase session
+// initialization cannot overlap across browser contexts.
+test.describe.configure({ mode: "serial" });
+
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
   await page.route("**/auth/v1/session*", async (route) => {
     await route.fulfill({
       status: 200,
