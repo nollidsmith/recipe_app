@@ -59,7 +59,7 @@ export default function AppNav({ onSignOut }: AppNavProps) {
       <button className="desktop-nav-signout" type="button" onClick={() => void signOutUser()} disabled={signingOut} aria-busy={signingOut}>
         {signingOut ? "Signing out…" : "Sign out"}
       </button>
-      {signOutError && <span className="desktop-nav-error" role="alert">{signOutError}</span>}
+      {signOutError && <span className="desktop-nav-error" role="alert" aria-live="assertive">{signOutError}</span>}
     </nav>
     <nav className="mobile-nav" aria-label="Main navigation">{mobileLinks}</nav>
   </>;

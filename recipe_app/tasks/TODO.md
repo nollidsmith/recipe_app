@@ -12,23 +12,40 @@ This is the shared intake list for requested work that has not shipped yet.
 4. Use the task file in `tasks/` for detailed scope, acceptance criteria, and
    activity history.
 
-## Active items
+## Critical
 
-- [ ] Audit and remove Apple OAuth from the live app and production
-  authentication configuration if it is enabled. Requires explicit
-  Supabase/production approval before applying hosted configuration changes.
+- [ ] Fix production Google login (T-003): investigate why Safari returns from
+  Google without creating a Supabase session, then verify the complete login
+  flow in a real production browser before closing this item.
 - [ ] Add Google AI scan quotas and cost controls: per-user limits, request and
   file-size limits, rate limiting, fail-closed behavior, usage logging, abuse
   protections, and budget alerts.
+- [ ] Audit and remove Apple OAuth from the live app and production
+  authentication configuration if it is enabled. Requires explicit
+  Supabase/production approval before applying hosted configuration changes.
+- [ ] Complete recipe-import production readiness (T-009): verify provider
+  configuration, queue/cleanup behavior, quotas, private Storage access, failure
+  handling, and the signed-in production import flow.
 - [ ] Prepare PantryPilot's legal baseline: privacy policy, terms of service,
   data retention/deletion disclosures, AI/Gemini and third-party disclosures,
   contact information, consent language, and age/jurisdiction requirements.
   Requires qualified legal review before publication.
-- [ ] Complete recipe-import production readiness (T-009): verify provider
-  configuration, queue/cleanup behavior, quotas, private Storage access, failure
-  handling, and the signed-in production import flow.
+
+## Medium
+
 - [ ] Reconcile authentication verification (T-003): verify OAuth cancellation
   and provider failures, email verification, password reset, session expiry,
   and production redirect behavior.
 - [ ] Complete protected production deployment (T-018): finish deployment
   checks, production smoke tests, rollback validation, and release verification.
+- [ ] Complete the Development testing setup (T-018): document local
+  onboarding, configure the dedicated non-production Supabase project and
+  disposable test account, align CI variable names, verify the Development
+  browser/auth gates, and record the required manual Google OAuth check.
+- [ ] Complete a frontend accessibility and design review against the Apple HIG-
+  inspired PantryPilot guidance, then fix repository-local UI issues found by
+  the review.
+
+## Small
+
+No small items currently.

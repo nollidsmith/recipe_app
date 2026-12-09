@@ -9,6 +9,7 @@
     "build:production": "sh scripts/verify-production-build.sh",
     "preview": "vite preview",
     "test:browser": "playwright test",
+    "test:browser:development": "sh scripts/run-development-browser-smoke.sh",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run",
     "test:watch": "vitest"
