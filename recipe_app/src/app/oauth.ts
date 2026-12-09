@@ -15,10 +15,6 @@ export function consumeOAuthReturnTo() {
   return value;
 }
 
-export function hasOAuthReturnTo() {
-  return window.sessionStorage.getItem(OAUTH_RETURN_TO_KEY) !== null;
-}
-
 export function getOAuthCallbackParams() {
   const search = new URLSearchParams(window.location.search);
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -27,8 +23,6 @@ export function getOAuthCallbackParams() {
   return {
     code: get("code"),
     type: get("type"),
-    accessToken: get("access_token"),
-    refreshToken: get("refresh_token"),
     error: get("error"),
     errorDescription: get("error_description"),
     errorCode: get("error_code"),

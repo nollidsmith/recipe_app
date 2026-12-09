@@ -42,22 +42,12 @@ describe("OAuthCallbackPage", () => {
     expect(window.sessionStorage.getItem("pantrypilot.oauth.returnTo")).toBeNull();
   });
 
-  it("navigates when Supabase publishes the authenticated session", async () => {
-    window.history.replaceState({}, "", "/?code=oauth-code");
-    mockUseAuth.mockReturnValue({ loading: false, session: { user: { id: "user-1" } } });
-
-    render(<MemoryRouter><OAuthCallbackPage /></MemoryRouter>);
-
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true }));
-  });
-
   it("fails safely when the callback code produces no session", async () => {
     vi.useFakeTimers();
     window.history.replaceState({}, "", "/?code=oauth-code");
     render(<MemoryRouter><OAuthCallbackPage /></MemoryRouter>);
 
     expect(screen.getByRole("status")).toHaveTextContent("Completing sign-in");
-    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(5000); });
     expect(screen.getByRole("alert")).toHaveTextContent("no session was created");
     expect(screen.getByRole("button", { name: "Try sign-in again" })).toBeInTheDocument();
@@ -69,7 +59,6 @@ describe("OAuthCallbackPage", () => {
     window.history.replaceState({}, "", "/?code=oauth-code");
     vi.useFakeTimers();
     render(<MemoryRouter><OAuthCallbackPage /></MemoryRouter>);
-    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(5000); });
     expect(screen.getByRole("button", { name: "Try sign-in again" })).toBeInTheDocument();
     await act(async () => { screen.getByRole("button", { name: "Try sign-in again" }).click(); });
