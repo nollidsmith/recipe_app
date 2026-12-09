@@ -33,15 +33,6 @@ This is the shared intake list for requested work that has not shipped yet.
 - [ ] Reconcile authentication verification (T-003): verify OAuth cancellation
   and provider failures, email verification, password reset, session expiry,
   and production redirect behavior.
-- [ ] Complete protected production deployment (T-018): finish deployment
-  checks, production smoke tests, rollback validation, and release verification.
-- [ ] Complete the Development testing setup (T-018): document local
-  onboarding, configure the dedicated non-production Supabase project and
-  disposable test account, align CI variable names, verify the Development
-  browser/auth gates, and record the required manual Google OAuth check.
-- [ ] Complete a frontend accessibility and design review against the Apple HIG-
-  inspired PantryPilot guidance, then fix repository-local UI issues found by
-  the review.
 
 ## Small
 
