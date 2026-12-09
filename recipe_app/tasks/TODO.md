@@ -32,6 +32,9 @@ This is the shared intake list for requested work that has not shipped yet.
 
 ## Medium
 
+- [ ] Build and enable a paid scan plan/paywall when the shared free 3,000-scan
+  monthly allowance is no longer sufficient. Keep billing disabled until the
+  free-tier capacity needs to be expanded.
 - [ ] Reconcile authentication verification (T-003): verify OAuth cancellation
   and provider failures, email verification, password reset, session expiry,
   and production redirect behavior.
