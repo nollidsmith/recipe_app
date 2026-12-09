@@ -52,3 +52,6 @@ Use this file for concise handoff context between sessions.
   unauthenticated smoke did not clear persisted browser storage, so a stale
   session could redirect `/login` to `/`. Added clean local/session storage
   initialization before each smoke test; local browser smoke now passes.
+- Configured the GitHub Development environment with the Development Supabase
+  URL, browser-safe publishable key, and disposable test-account credentials;
+  no credential values are stored in this note.
