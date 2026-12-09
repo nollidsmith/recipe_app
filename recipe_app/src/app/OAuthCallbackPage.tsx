@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthProvider";
-import { clearOAuthCallbackParams, consumeOAuthReturnTo, getOAuthCallbackParams, hasOAuthReturnTo } from "./oauth";
+import { clearOAuthCallbackParams, consumeOAuthReturnTo, getOAuthCallbackParams } from "./oauth";
 
 export default function OAuthCallbackPage() {
   const { loading, session } = useAuth();
@@ -10,33 +10,25 @@ export default function OAuthCallbackPage() {
   const [callbackReady, setCallbackReady] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    const completeOAuth = async () => {
-      const callback = getOAuthCallbackParams();
+    const callback = getOAuthCallbackParams();
+    clearOAuthCallbackParams();
+    setCallbackReady(true);
 
-      if (callback.error || callback.errorDescription || callback.errorCode) {
-        const details = [callback.error, callback.errorDescription, callback.errorCode && `Code: ${callback.errorCode}`]
-          .filter(Boolean)
-          .join(" ");
-        clearOAuthCallbackParams();
-        if (active) setError(details || "Your social sign-in could not be completed. Try again.");
-      } else if (!callback.isCallback && !hasOAuthReturnTo() && active) {
-        clearOAuthCallbackParams();
-        setError("This sign-in link is incomplete. Start again from the login page.");
-      }
+    if (callback.error || callback.errorDescription || callback.errorCode) {
+      const details = [callback.error, callback.errorDescription, callback.errorCode && `Code: ${callback.errorCode}`]
+        .filter(Boolean)
+        .join(" ");
+      setError(details || "Your social sign-in could not be completed. Try again.");
+      return;
+    }
 
-      if (active) setCallbackReady(true);
-    };
-
-    void completeOAuth();
-    return () => {
-      active = false;
-    };
+    if (!callback.isCallback) {
+      setError("This sign-in link is incomplete. Start again from the login page.");
+    }
   }, []);
 
   useEffect(() => {
     if (callbackReady && !error && !loading && session) {
-      clearOAuthCallbackParams();
       navigate(consumeOAuthReturnTo(), { replace: true });
     }
   }, [callbackReady, error, loading, navigate, session]);
@@ -44,7 +36,6 @@ export default function OAuthCallbackPage() {
   useEffect(() => {
     if (!callbackReady || error || loading || session) return;
     const timeout = window.setTimeout(() => {
-      clearOAuthCallbackParams();
       setError("We couldn't complete social sign-in because no session was created. Try signing in again.");
     }, 5000);
     return () => window.clearTimeout(timeout);

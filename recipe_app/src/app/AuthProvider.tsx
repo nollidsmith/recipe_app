@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { toUserFacingError } from "../lib/errors";
-import { clearOAuthCallbackParams, getOAuthCallbackParams } from "./oauth";
 
 type AuthContextValue = {
   session: Session | null;
@@ -43,19 +42,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const initializeSession = async () => {
-      const callback = getOAuthCallbackParams();
-      const isRecoveryCallback = callback.type === "recovery";
-
-      const { data } = await supabase.auth.getSession();
+    supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
-      if (isRecoveryCallback) clearOAuthCallbackParams();
       setSession(data.session);
       void loadProfile(data.session);
       setLoading(false);
-    };
-
-    initializeSession().catch((error) => {
+    }).catch((error) => {
       if (!active) return;
       console.warn("Session lookup failed", error);
       setSession(null);
