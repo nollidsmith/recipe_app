@@ -61,3 +61,4 @@ Use this file for concise handoff context between sessions.
   The selected PNG is stored at `public/brand/pantrypilot-logo.png`.
 - Logo integration checks pass: typecheck, 13 Vitest files / 46 tests,
   production build, and local Safari verification on the authenticated hub.
+- Item 2 cost-control implementation is in progress: added atomic per-user quotas plus a shared 3,000-scan monthly cap, usage/provider-attempt settlement RPCs, Edge Function rate/concurrency/queue limits, provider response-size and 429 safeguards, and documentation. Development migration and both Edge Functions are deployed; read-only verification confirms the policy, usage ledger, and RPCs, and unauthenticated function smoke checks return 401. Local typecheck, Vitest, build, and recipe-import contract checks pass. The paid scan paywall is tracked as a future TODO. Signed-in Development import verification and Google Cloud budget-alert configuration remain outstanding.

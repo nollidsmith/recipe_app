@@ -65,6 +65,7 @@ Before enabling the import UI in an environment:
 3. Apply the queue/cleanup migrations and confirm `pgmq` and `pg_cron` are enabled. If Vault or `pg_net` is unavailable, keep `RECIPE_IMPORT_QUEUE_ENABLED=false`; the safe inline/background path remains active.
 4. Deploy `supabase/functions/recipe-import-worker`. Only enable queue mode after setting `RECIPE_IMPORT_QUEUE_ENABLED=true`, `RECIPE_IMPORT_QUEUE_READY=true`, `RECIPE_IMPORT_WORKER_TOKEN`, and (if needed) `RECIPE_IMPORT_ALLOWED_ORIGINS` as Edge Function secrets and confirming the worker schedule.
 5. Verify the private `recipe-imports` bucket, owner policies, provider response schema `pantrypilot_recipe_draft_v1`, worker invocation, cleanup schedule, and a signed-in test import.
+6. Apply the recipe-import cost-control migration and verify `recipe_import_policy`, `recipe_import_usage`, and the three service-role RPCs. Configure the policy only after confirming the active Gemini model's current pricing; configure Google Cloud billing budget alerts separately before enabling production imports.
 
 Cleanup uses the privileged Edge Function and Supabase Storage API through the worker path; it does not delete `storage.objects` rows directly. When the scheduler prerequisites are unavailable, queue enqueueing and scheduled cleanup remain disabled rather than silently accumulating jobs. If Vault-backed scheduling is enabled, use Vault names `project_url` and `recipe_import_worker_token`; never place a service key or token in a migration literal.
 

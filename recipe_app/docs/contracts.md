@@ -64,6 +64,8 @@ No service-role, database-password, or OAuth client secret may be a Vite client 
 - Supabase Edge Function: authenticated `recipe-import` validates and normalizes provider output into an editable draft; it never creates a recipe row.
 - Supabase Edge Function: `recipe-import-worker` accepts only `RECIPE_IMPORT_WORKER_TOKEN`, reads the internal pgmq queue using service-role-backed RPCs, and invokes `recipe-import` with the same token; the service-role key is never sent to the browser or provider.
 - Google Gemini: called only by the Edge Function using `GEMINI_API_KEY`; response schema is `pantrypilot_recipe_draft_v1`.
+- Recipe import cost controls: the `recipe_import_policy` singleton limits each user by daily/monthly import count, and limits the shared project to 3,000 scans per month, plus daily bytes, concurrent jobs, queue depth, and a minimum interval between requests. The service-role-only `recipe_import_usage` ledger atomically reserves a job before provider work, records provider status/token metadata/duration/estimated cost, and settles or releases the reservation. Provider 429 responses are terminal and are never blindly retried; provider responses are capped at 512 KiB.
+- Cost-rate columns remain unset until the operator verifies active Gemini model pricing. Google Cloud budget alerts remain external billing configuration and are required before production enablement.
 - Webhooks: none planned
 
 ## Database boundary

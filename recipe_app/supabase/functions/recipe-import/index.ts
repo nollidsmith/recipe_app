@@ -26,6 +26,25 @@ type ImportJob = {
   updated_at: string;
 };
 
+type UsageDecision = {
+  allowed: boolean;
+  decision_code: string;
+  usage_id: number;
+};
+
+class ImportError extends Error {
+  retryable: boolean;
+  providerCalled: boolean;
+  providerStatus: number | null;
+
+  constructor(code: string, options: { retryable?: boolean; providerCalled?: boolean; providerStatus?: number | null } = {}) {
+    super(code);
+    this.retryable = options.retryable ?? false;
+    this.providerCalled = options.providerCalled ?? false;
+    this.providerStatus = options.providerStatus ?? null;
+  }
+}
+
 type EdgeRuntimeWithWaitUntil = {
   waitUntil?: (promise: Promise<unknown>) => void;
 };
@@ -47,6 +66,35 @@ function corsHeaders(request: Request) {
 }
 
 function json(request: Request, body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: corsHeaders(request) }); }
+
+async function reserveUsage(job: ImportJob) {
+  const { data, error } = await admin.rpc("reserve_recipe_import_usage", { p_import_id: job.id, p_user_id: job.user_id, p_byte_size: job.byte_size });
+  if (error || !data?.[0]) throw new ImportError("quota_unavailable");
+  return data[0] as UsageDecision;
+}
+
+async function recordProviderAttempt(importId: string, status: number, requestId: string | null) {
+  await admin.rpc("record_recipe_import_provider_attempt", { p_import_id: importId, p_http_status: status, p_provider_request_id: requestId });
+}
+
+async function settleUsage(importId: string, status: "succeeded" | "failed" | "released", details: { inputTokens?: number | null; outputTokens?: number | null; totalTokens?: number | null; estimatedCostUsd?: number | null; processingMs?: number; decisionCode?: string } = {}) {
+  await admin.rpc("settle_recipe_import_usage", {
+    p_import_id: importId,
+    p_status: status,
+    p_input_tokens: details.inputTokens ?? null,
+    p_output_tokens: details.outputTokens ?? null,
+    p_total_tokens: details.totalTokens ?? null,
+    p_estimated_cost_usd: details.estimatedCostUsd ?? null,
+    p_processing_ms: details.processingMs ?? null,
+    p_decision_code: details.decisionCode ?? null,
+  });
+}
+
+async function estimatedCostUsd(inputTokens: number | null, outputTokens: number | null) {
+  const { data } = await admin.from("recipe_import_policy").select("input_cost_per_million_usd, output_cost_per_million_usd").eq("id", 1).maybeSingle();
+  if (!data || inputTokens === null || outputTokens === null || data.input_cost_per_million_usd === null || data.output_cost_per_million_usd === null) return null;
+  return (inputTokens / 1_000_000) * Number(data.input_cost_per_million_usd) + (outputTokens / 1_000_000) * Number(data.output_cost_per_million_usd);
+}
 
 function normalizeDraft(value: unknown): Draft | null {
   if (!value || typeof value !== "object") return null;
@@ -110,6 +158,9 @@ function scheduleBackgroundWork(work: Promise<unknown>) {
 }
 
 async function processClaimedImport(request: Request, job: ImportJob) {
+  const startedAt = Date.now();
+  let providerCalled = false;
+  let providerStatus: number | null = null;
   try {
     if (!job.source_path) throw new Error("source_unavailable");
     const { data: source, error: downloadError } = await admin.storage.from("recipe-imports").download(job.source_path);
@@ -138,20 +189,30 @@ async function processClaimedImport(request: Request, job: ImportJob) {
     } finally {
       clearTimeout(timeout);
     }
-    if (!providerResponse.ok) throw new Error("provider_failed");
-    const geminiResult = await providerResponse.json();
+    providerCalled = true;
+    providerStatus = providerResponse.status;
+    await recordProviderAttempt(job.id, providerResponse.status, providerResponse.headers.get("x-request-id"));
+    if (!providerResponse.ok) throw new ImportError(providerResponse.status === 429 ? "provider_rate_limited" : "provider_failed", { retryable: providerResponse.status >= 500, providerCalled: true, providerStatus: providerResponse.status });
+    const providerText = await providerResponse.text();
+    if (providerText.length > 512 * 1024) throw new ImportError("provider_response_too_large", { providerCalled: true, providerStatus: providerResponse.status });
+    const geminiResult = JSON.parse(providerText);
     const text = geminiResult.candidates?.[0]?.content?.parts?.find((part: { text?: string }) => typeof part.text === "string")?.text;
     if (!text) throw new Error("invalid_provider_result");
     const result = JSON.parse(text);
     const draft = normalizeDraft(result.draft);
     const warnings = normalizeWarnings(result.warnings ?? []);
     const confidence = normalizeConfidence(result.confidence ?? {});
-    if (!draft || !warnings || !confidence) throw new Error("invalid_provider_result");
+    if (!draft || !warnings || !confidence) throw new ImportError("invalid_provider_result", { providerCalled: true, providerStatus: providerResponse.status });
 
     const status = warnings.length > 0 || Object.values(confidence).some((score) => score < 0.7) ? "needs_review" : "ready";
     const requestId = typeof result.requestId === "string" ? result.requestId.slice(0, 200) : null;
     const { error: saveError } = await admin.from("recipe_imports").update({ status, draft_json: draft, confidence_json: confidence, warnings_json: warnings, provider_request_id: requestId }).eq("id", job.id);
     if (saveError) throw new Error("draft_persist_failed");
+    const usageMetadata = geminiResult.usageMetadata ?? {};
+    const inputTokens = Number.isInteger(usageMetadata.promptTokenCount) ? usageMetadata.promptTokenCount : null;
+    const outputTokens = Number.isInteger(usageMetadata.candidatesTokenCount) ? usageMetadata.candidatesTokenCount : null;
+    const totalTokens = Number.isInteger(usageMetadata.totalTokenCount) ? usageMetadata.totalTokenCount : null;
+    await settleUsage(job.id, "succeeded", { inputTokens, outputTokens, totalTokens, estimatedCostUsd: await estimatedCostUsd(inputTokens, outputTokens), processingMs: Date.now() - startedAt });
     const { error: removeError } = await admin.storage.from("recipe-imports").remove([job.source_path]);
     if (removeError) await admin.from("recipe_imports").update({ error_code: "source_cleanup_pending", error_message: "The extracted draft is ready, but the temporary source still needs cleanup." }).eq("id", job.id);
     else await admin.from("recipe_imports").update({ source_path: null }).eq("id", job.id);
@@ -159,8 +220,13 @@ async function processClaimedImport(request: Request, job: ImportJob) {
   } catch (error) {
     const code = error instanceof Error ? error.message : "import_failed";
     const messages: Record<string, string> = { provider_not_configured: "Recipe import is not configured yet. Add the Gemini API key in Supabase.", source_unavailable: "The uploaded recipe could not be opened.", provider_failed: "The recipe reader could not process this file.", invalid_provider_result: "The recipe reader returned an invalid draft.", invalid_pdf: "That file is not a readable PDF.", pdf_page_count_unavailable: "This PDF could not be safely checked for page count. Try exporting it again or upload a photo instead.", pdf_page_limit_exceeded: `PDFs must contain ${MAX_PDF_PAGES} pages or fewer.` };
+    messages.provider_rate_limited = "The recipe reader is busy. Try again later.";
+    messages.provider_response_too_large = "The recipe reader returned an unsafe response.";
+    messages.quota_unavailable = "Recipe import limits are temporarily unavailable. Try again later.";
     const retryable = new Set(["provider_failed", "source_unavailable", "draft_persist_failed", "import_failed"]);
-    if (retryable.has(code) && job.attempt_count < 3) {
+    await settleUsage(job.id, providerCalled ? "failed" : "released", { processingMs: Date.now() - startedAt, decisionCode: code });
+    const shouldRetry = error instanceof ImportError ? error.retryable : retryable.has(code);
+    if (shouldRetry && job.attempt_count < 3) {
       await admin.from("recipe_imports").update({ status: "queued", error_code: code, error_message: messages[code] ?? "The import will be retried." }).eq("id", job.id).eq("status", "processing");
       return json(request, { status: "queued", retryable: true }, 503);
     }
@@ -171,7 +237,7 @@ async function processClaimedImport(request: Request, job: ImportJob) {
       sourceCleanupPending = Boolean(removeError);
     }
     await admin.from("recipe_imports").update({ status: "failed", source_path: sourceCleanupPending ? job.source_path : null, error_code: sourceCleanupPending ? "source_cleanup_pending" : code, error_message: sourceCleanupPending ? "The import failed and its temporary source still needs cleanup." : messages[code] ?? "We could not read that recipe. Try a clearer scan or a different file." }).eq("id", job.id).eq("status", "processing");
-    return json(request, { error: code, status: "failed" }, 502);
+    return json(request, { error: code, status: "failed" }, code.startsWith("quota_") || code === "rate_limit_exceeded" ? 429 : 502);
   }
 }
 
@@ -195,6 +261,8 @@ Deno.serve(async (request) => {
   if (origin && !allowedOrigins.has(origin)) return json(request, { error: "origin_not_allowed" }, 403);
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(request) });
   if (request.method !== "POST") return json(request, { error: "method_not_allowed" }, 405);
+  const contentLength = Number(request.headers.get("Content-Length") ?? 0);
+  if (contentLength > 4096) return json(request, { error: "request_too_large" }, 413);
   const authHeader = request.headers.get("Authorization");
   if (!authHeader) return json(request, { error: "not_authenticated" }, 401);
   const workerToken = Deno.env.get("RECIPE_IMPORT_WORKER_TOKEN");
@@ -237,6 +305,30 @@ Deno.serve(async (request) => {
   }
   if (job.status !== "queued") return json(request, { status: job.status }, 202);
   if (job.attempt_count >= 3) return json(request, { error: "retry_limit_reached" }, 429);
+
+  let usage: UsageDecision;
+  try {
+    usage = await reserveUsage(job);
+  } catch {
+    return json(request, { error: "quota_unavailable" }, 503);
+  }
+  if (!usage.allowed) {
+    const userMessage: Record<string, string> = {
+      imports_disabled: "Recipe imports are temporarily disabled.",
+      global_monthly_quota_exceeded: "This month's shared recipe-import allowance has been reached. Try again next month.",
+      daily_quota_exceeded: "You have reached your daily recipe import limit.",
+      monthly_quota_exceeded: "You have reached your monthly recipe import limit.",
+      daily_bytes_exceeded: "You have reached today’s recipe upload limit.",
+      concurrent_limit_exceeded: "Finish your current recipe import before starting another.",
+      queue_limit_exceeded: "Too many recipe imports are waiting. Try again shortly.",
+      rate_limit_exceeded: "Please wait before starting another recipe import.",
+      file_size_limit: "This recipe file is too large.",
+    };
+    await admin.from("recipe_imports").update({ status: "failed", error_code: usage.decision_code, error_message: userMessage[usage.decision_code] ?? "Recipe import is not available." }).eq("id", job.id).eq("status", "queued");
+    await admin.storage.from("recipe-imports").remove([job.source_path]);
+    await admin.from("recipe_imports").update({ source_path: null }).eq("id", job.id);
+    return json(request, { error: usage.decision_code, status: "failed" }, 429);
+  }
 
   const nextAttempt = job.attempt_count + 1;
   const { data: claimed, error: claimError } = await admin.from("recipe_imports").update({ status: "processing", attempt_count: nextAttempt, error_code: null, error_message: null }).eq("id", importId).eq("status", "queued").select("id").maybeSingle();

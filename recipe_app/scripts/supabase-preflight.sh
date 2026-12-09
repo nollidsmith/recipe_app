@@ -157,7 +157,7 @@ stage "PostgreSQL verification query"
 db_check=$(PGPASSFILE="$pgpass" psql \
   "host=$db_host port=$db_port dbname=$db_name user=$db_user sslmode=require" \
   --tuples-only --no-align --command \
-  "select json_build_object('recipe_imports', to_regclass('public.recipe_imports') is not null, 'migration_set', case when to_regclass('supabase_migrations.schema_migrations') is null then false else (select count(*) = 7 from supabase_migrations.schema_migrations where version in ('20261120000000','20261120000100','20261120000200','20261120000300','20261120000400','20261120000500','20261120000600')) end, 'provider_schema', (select count(*) = 6 from information_schema.columns where table_schema = 'public' and table_name = 'recipe_imports' and column_name in ('draft_json','confidence_json','warnings_json','error_code','attempt_count','provider_request_id')), 'import_policies', (select count(*) >= 2 from pg_policies where schemaname = 'public' and tablename = 'recipe_imports'), 'storage_policies', (select count(*) >= 3 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like '%recipe import%'), 'pgmq', to_regclass('pgmq.\"q_recipe-imports\"') is not null, 'pg_cron', to_regclass('cron.job') is not null, 'worker_schedule', case when to_regclass('cron.job') is null then false else exists (select 1 from cron.job where jobname = 'recipe-import-worker') end, 'cleanup_schedule', case when to_regclass('cron.job') is null then false else exists (select 1 from cron.job where jobname = 'recipe-import-source-cleanup') end, 'vault', to_regclass('vault.decrypted_secrets') is not null) as checks;" 2>"$tmp/psql-error") \
+  "select json_build_object('recipe_imports', to_regclass('public.recipe_imports') is not null, 'migration_set', case when to_regclass('supabase_migrations.schema_migrations') is null then false else (select count(*) = 9 from supabase_migrations.schema_migrations where version in ('20261120000000','20261120000100','20261120000200','20261120000300','20261120000400','20261120000500','20261120000600','20261209000000','20261209000001')) end, 'provider_schema', (select count(*) = 6 from information_schema.columns where table_schema = 'public' and table_name = 'recipe_imports' and column_name in ('draft_json','confidence_json','warnings_json','error_code','attempt_count','provider_request_id')), 'import_policies', (select count(*) >= 2 from pg_policies where schemaname = 'public' and tablename = 'recipe_imports'), 'storage_policies', (select count(*) >= 3 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like '%recipe import%'), 'cost_policy', to_regclass('public.recipe_import_policy') is not null, 'usage_ledger', to_regclass('public.recipe_import_usage') is not null, 'global_scan_cap', (select max_global_monthly_imports = 3000 from public.recipe_import_policy where id = 1), 'pgmq', to_regclass('pgmq.\"q_recipe-imports\"') is not null, 'pg_cron', to_regclass('cron.job') is not null, 'worker_schedule', case when to_regclass('cron.job') is null then false else exists (select 1 from cron.job where jobname = 'recipe-import-worker') end, 'cleanup_schedule', case when to_regclass('cron.job') is null then false else exists (select 1 from cron.job where jobname = 'recipe-import-source-cleanup') end, 'vault', to_regclass('vault.decrypted_secrets') is not null) as checks;" 2>"$tmp/psql-error") \
   || fail "database-level preflight query failed: $(tr '\n' ' ' < "$tmp/psql-error" | sed -E 's/[[:space:]]+/ /g' | cut -c1-240)"
 json_check() {
   printf '%s' "$db_check" | python3 -c '
@@ -184,6 +184,12 @@ json_check migration_set \
   || fail "recipe-import migration set is incomplete"
 json_check provider_schema \
   || fail "recipe-import provider schema is incomplete"
+json_check cost_policy \
+  || fail "recipe-import cost policy is missing"
+json_check usage_ledger \
+  || fail "recipe-import usage ledger is missing"
+json_check global_scan_cap \
+  || fail "global monthly scan cap is not 3000"
 json_check import_policies \
   || fail "recipe-import RLS policies are incomplete"
 json_check storage_policies \

@@ -45,6 +45,18 @@ export type Database = {
         Update: { id?: string; user_id?: string; source_path?: string | null; source_filename?: string; mime_type?: string; byte_size?: number; status?: string; draft_json?: Json | null; confidence_json?: Json; warnings_json?: Json; error_code?: string | null; error_message?: string | null; attempt_count?: number; expires_at?: string; provider_request_id?: string | null; created_at?: string; updated_at?: string };
         Relationships: [];
       };
+      recipe_import_policy: {
+        Row: { id: number; enabled: boolean; max_daily_imports: number; max_monthly_imports: number; max_global_monthly_imports: number; max_daily_bytes: number; max_concurrent_imports: number; rate_limit_seconds: number; max_queue_depth: number; input_cost_per_million_usd: number | null; output_cost_per_million_usd: number | null; updated_at: string };
+        Insert: { id?: number; enabled?: boolean; max_daily_imports?: number; max_monthly_imports?: number; max_global_monthly_imports?: number; max_daily_bytes?: number; max_concurrent_imports?: number; rate_limit_seconds?: number; max_queue_depth?: number; input_cost_per_million_usd?: number | null; output_cost_per_million_usd?: number | null; updated_at?: string };
+        Update: { id?: number; enabled?: boolean; max_daily_imports?: number; max_monthly_imports?: number; max_global_monthly_imports?: number; max_daily_bytes?: number; max_concurrent_imports?: number; rate_limit_seconds?: number; max_queue_depth?: number; input_cost_per_million_usd?: number | null; output_cost_per_million_usd?: number | null; updated_at?: string };
+        Relationships: [];
+      };
+      recipe_import_usage: {
+        Row: { id: number; import_id: string; user_id: string; byte_size: number; status: string; decision_code: string | null; provider_called: boolean; provider_http_status: number | null; provider_request_id: string | null; provider_call_count: number; input_tokens: number | null; output_tokens: number | null; total_tokens: number | null; estimated_cost_usd: number | null; processing_ms: number | null; created_at: string; settled_at: string | null };
+        Insert: never;
+        Update: never;
+        Relationships: [{ foreignKeyName: "recipe_import_usage_import_id_fkey"; columns: ["import_id"]; isOneToOne: true; referencedRelation: "recipe_imports"; referencedColumns: ["id"] }];
+      };
     };
     Views: { [_ in never]: never };
     Functions: { [_ in never]: never };
